@@ -1,98 +1,152 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from "react";
+import {
+  Button,
+  FlatList,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import ProdutoCard from "../../components/ProdutoCard";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+const produtos = [
+  { id: "1", nome: "Produto 1", preco: 10.0 },
+  { id: "2", nome: "Produto 2", preco: 20.0 },
+  { id: "3", nome: "Produto 3", preco: 30.0 },
+  { id: "4", nome: "Produto 4", preco: 35.0 },
+  { id: "5", nome: "Produto 5", preco: 40.0 },
+  { id: "6", nome: "Produto 6", preco: 50.0 },
+  { id: "7", nome: "Produto 7", preco: 54.0 },
+  { id: "8", nome: "Produto 8", preco: 55.0 },
+  { id: "9", nome: "Produto 9", preco: 60.0 },
+  { id: "10", nome: "Produto 10", preco: 70.0 },
+  // Adicione mais itens...
+];
 
-export default function HomeScreen() {
+const ITEM_ALTURA = 80; // Altura fixa para getItemLayout
+const ITEM_LARGURA = 160; // Largura total: 140 (item) + 10 (marginRight) + 10 (separator)
+
+const getItemLayout = (_: any, index: number) => ({
+  length: ITEM_LARGURA,
+  offset: ITEM_LARGURA * index,
+  index,
+});
+
+const Header = ({ isHorizontal }: { isHorizontal: boolean }) => (
+  <View style={styles.header}>
+    <Text style={styles.headerText}>
+      {isHorizontal
+        ? "Lista Horizontal (≤5 itens)"
+        : "Lista Vertical (>5 itens)"}
+    </Text>
+  </View>
+);
+
+const Separator = () => <View style={styles.separator} />;
+
+export default function App() {
+  const [ehHorizontal, setEhHorizontal] = useState(true);
+  const [filtroPreco, setFiltroPreco] = useState(""); // 🆕 Filtro preço
+  const [produtosFiltrados, setProdutosFiltrados] = useState(produtos); // 🆕 Lista filtrada
+
+  // ✅ Auto-muda baseado no tamanho dos dados
+  useEffect(() => {
+    //  console.log("Filtro:", filtroPreco); // 🆕 DEBUG
+    let limite = Infinity;
+    if (filtroPreco) {
+      limite = parseFloat(filtroPreco);
+      if (isNaN(limite)) limite = Infinity;
+    }
+    const filtrados = produtos.filter(
+      (p) => p.preco <= (parseFloat(filtroPreco) || Infinity),
+    );
+    setProdutosFiltrados(filtrados);
+  }, [filtroPreco]);
+
+  useEffect(() => {
+    setEhHorizontal(produtos.length <= 5); // Com 10 itens → vertical
+  }, []);
+
+  const alternarOrientacao = () => {
+    setEhHorizontal(!ehHorizontal);
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      <Text style={styles.titulo}>Lista de Produtos (Auto-Orientação)</Text>
+      <TextInput //  🆕 ANTES do Button!
+        style={styles.inputFiltro}
+        placeholder="Filtro max preço (ex: 50)"
+        value={filtroPreco}
+        onChangeText={setFiltroPreco}
+        keyboardType="numeric"
+      />
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <Button // ✅ Adicione <Button
+        title={`Alternar: ${ehHorizontal ? "Vertical" : "Horizontal"}`}
+        onPress={alternarOrientacao}
+      />
+
+      <FlatList
+        data={produtosFiltrados}
+        renderItem={({ item }) => (
+          <ProdutoCard nome={item.nome} preco={item.preco} />
+        )}
+        keyExtractor={(item) => item.id}
+        ItemSeparatorComponent={Separator}
+        ListHeaderComponent={() => <Header isHorizontal={ehHorizontal} />}
+        horizontal={ehHorizontal}
+        pagingEnabled={ehHorizontal}
+        decelerationRate={ehHorizontal ? "fast" : "normal"}
+        showsHorizontalScrollIndicator={ehHorizontal ? false : true}
+        getItemLayout={getItemLayout}
+        removeClippedSubviews={true}
+        style={
+          ehHorizontal ? styles.flatlistHorizontal : styles.flatlistVertical
+        } // ✅ Diferentes estilos
+        key={ehHorizontal ? "horizontal" : "vertical"} // ✅ Força re-render
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: { flex: 1, padding: 20, backgroundColor: "#fff" },
+  titulo: { fontSize: 24, fontWeight: "bold", marginBottom: 10 },
+  flatlistHorizontal: { flex: 1 },
+  flatlistVertical: { flex: 1 },
+  inputFiltro: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    padding: 12,
+    marginVertical: 10,
+    borderRadius: 8,
+    fontSize: 16,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  /*
+  item: {
+    padding: 15,
+    borderBottomWidth: 1,
+    borderColor: "#ddd",
+    backgroundColor: "#f9f9f9",
+    marginRight: 10, // ✅ Fixo para horizontal (vertical ignora)
+    //    width: ehHorizontal ? 140 : "100%", // ✅ Dinâmico (styles usa estado do componente)
+    height: ITEM_ALTURA,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  nome: { fontSize: 18 },
+  preco: { fontSize: 16, color: "green", fontWeight: "bold" },
+  separator: {
+    width: 1,
+    backgroundColor: "#ddd",
+    marginHorizontal: 5,
   },
+  */
+  header: {
+    padding: 15,
+    backgroundColor: "#4CAF50",
+    borderRadius: 8,
+    marginBottom: 10,
+    alignItems: "center",
+  },
+  headerText: { color: "white", fontSize: 18, fontWeight: "bold" },
 });
